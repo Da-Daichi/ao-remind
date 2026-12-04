@@ -1,0 +1,43 @@
+# Gradle・Kotlinのキャッシュ
+.gradle/
+.kotlin/
+
+# ビルド生成物
+**/build/
+.externalNativeBuild/
+.cxx/
+/captures/
+
+# PC固有のAndroid SDKパス
+local.properties
+
+# Android Studioの個人設定・キャッシュ
+*.iml
+/.idea/caches/
+/.idea/libraries/
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/tasks.xml
+/.idea/shelf/
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+/.idea/deploymentTargetDropDown.xml
+/.idea/deploymentTargetSelector.xml
+
+# OSの生成ファイル
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# アプリ署名用の秘密鍵・設定
+*.jks
+*.keystore
+keystore.properties
+
+# 環境変数・秘密情報
+.env
+.env.*
+!.env.example
+
+# Android Studioの設定全体
+/.idea/
