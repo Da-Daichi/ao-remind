@@ -24,4 +24,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "ao-remind"
 include(":app")
- 
