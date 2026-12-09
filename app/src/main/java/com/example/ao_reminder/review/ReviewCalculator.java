@@ -8,10 +8,6 @@ import io.github.openspacedrepetition.Scheduler;
 //このメソッドはFSRSによる計算のみを行い、更新後のCardと復習履歴を返す。
 public class ReviewCalculator {
     public static CardAndReviewLog review(Card card, Rating rating) {
-        /*呼び出し側で、対象記事のCardとユーザーの想起評価Ratingを用意する。
-        card = pickUpCard(card);
-        rating = rateReading(rating);
-        */
         if (card == null || rating == null) {
             throw new IllegalArgumentException("cardとratingは必須です。");
         }
@@ -23,15 +19,4 @@ public class ReviewCalculator {
 
         return result;
     }
-
-    /*このメソッドは、DBが完成したら追加で実装する。その際は別ファイルに分ける。
-    private static Card pickUpCard(Card card) {
-        if (card == null) {
-            card = Card.builder().build();
-        }
-        return card;
-        pickUpCardメソッドは、リストからcardを選択する。もしcardが未作成なら、新規作成する。
-        ひとまず、現段階は新規作成するコードを実装している。
-    }
-    */
 }
