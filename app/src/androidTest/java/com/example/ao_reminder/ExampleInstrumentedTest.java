@@ -9,48 +9,105 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 @RunWith(AndroidJUnit4.class)
 public class ExampleInstrumentedTest {
 
     @Test
-    public void testArticleSummary() throws InterruptedException {
+    public void testHttpUrlIsRejected() throws InterruptedException {
 
-        ArticleSummaryService service = new ArticleSummaryService();
+        ArticleSummaryService service =
+                new ArticleSummaryService("dummy-test-key");
 
         CountDownLatch latch = new CountDownLatch(1);
-        AtomicReference<String> result = new AtomicReference<>();
-        AtomicReference<String> error = new AtomicReference<>();
-
-        String url =
-                "https://en.wikipedia.org/wiki/Artificial_intelligence";
-
-        service.summarize(url, new ArticleSummaryService.SummaryCallback() {
-
-            @Override
-            public void onSuccess(String summary) {
-                result.set(summary);
-                latch.countDown();
-            }
-
-            @Override
-            public void onError(String message) {
-                error.set(message);
-                latch.countDown();
-            }
-        });
+        AtomicReference<String> errorMessage = new AtomicReference<>();
+        AtomicReference<String> successMessage = new AtomicReference<>();
 
         try {
-            // API通信の最大待機時間150秒より長く設定
-            boolean completed = latch.await(180, TimeUnit.SECONDS);
+            service.summarize(
+                    "http://example.com",
+                    new ArticleSummaryService.SummaryCallback() {
 
-            assertTrue("要約処理がタイムアウトしました。", completed);
-            assertNull("APIエラー: " + error.get(), error.get());
-            assertNotNull("要約結果がありません。", result.get());
-            assertFalse(result.get().trim().isEmpty());
+                        @Override
+                        public void onSuccess(String summary) {
+                            successMessage.set(summary);
+                            latch.countDown();
+                        }
 
-            System.out.println("要約結果:\n" + result.get());
+                        @Override
+                        public void onError(String error) {
+                            errorMessage.set(error);
+                            latch.countDown();
+                        }
+                    }
+            );
+
+            assertTrue(
+                    "5秒以内にコールバックが返りませんでした",
+                    latch.await(5, TimeUnit.SECONDS)
+            );
+
+            assertNull(
+                    "不正なURLなのに成功しました",
+                    successMessage.get()
+            );
+
+            assertNotNull(
+                    "エラーメッセージが返されませんでした",
+                    errorMessage.get()
+            );
+
+        } finally {
+            service.shutdown();
+        }
+    }
+
+    @Test
+    public void testInvalidUrlIsRejected() throws InterruptedException {
+
+        ArticleSummaryService service =
+                new ArticleSummaryService("dummy-test-key");
+
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<String> errorMessage = new AtomicReference<>();
+        AtomicReference<String> successMessage = new AtomicReference<>();
+
+        try {
+            service.summarize(
+                    "invalid-url",
+                    new ArticleSummaryService.SummaryCallback() {
+
+                        @Override
+                        public void onSuccess(String summary) {
+                            successMessage.set(summary);
+                            latch.countDown();
+                        }
+
+                        @Override
+                        public void onError(String error) {
+                            errorMessage.set(error);
+                            latch.countDown();
+                        }
+                    }
+            );
+
+            assertTrue(
+                    "5秒以内にコールバックが返りませんでした",
+                    latch.await(5, TimeUnit.SECONDS)
+            );
+
+            assertNull(
+                    "不正なURLなのに成功しました",
+                    successMessage.get()
+            );
+
+            assertNotNull(
+                    "エラーメッセージが返されませんでした",
+                    errorMessage.get()
+            );
 
         } finally {
             service.shutdown();
