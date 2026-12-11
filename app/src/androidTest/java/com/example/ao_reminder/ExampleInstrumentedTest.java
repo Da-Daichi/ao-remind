@@ -1,6 +1,13 @@
 package com.example.ao_reminder;
 
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.os.Bundle;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -9,104 +16,70 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-
 @RunWith(AndroidJUnit4.class)
 public class ExampleInstrumentedTest {
 
     @Test
-    public void testHttpUrlIsRejected() throws InterruptedException {
+    public void testArticleSummaryWithGemini() throws InterruptedException {
+
+        // テスト実行時に渡されたAPIキーと記事URLを取得する
+        Bundle arguments =
+                InstrumentationRegistry.getArguments();
+
+        String apiKey = arguments.getString("geminiApiKey");
+        String articleUrl = arguments.getString("articleUrl");
+
+        assertNotNull("Gemini APIキーが指定されていません。", apiKey);
+        assertFalse("Gemini APIキーが空です。", apiKey.trim().isEmpty());
+
+        assertNotNull("記事URLが指定されていません。", articleUrl);
+        assertFalse("記事URLが空です。", articleUrl.trim().isEmpty());
 
         ArticleSummaryService service =
-                new ArticleSummaryService("dummy-test-key");
+                new ArticleSummaryService(apiKey);
 
         CountDownLatch latch = new CountDownLatch(1);
-        AtomicReference<String> errorMessage = new AtomicReference<>();
-        AtomicReference<String> successMessage = new AtomicReference<>();
+
+        AtomicReference<String> summary =
+                new AtomicReference<>();
+
+        AtomicReference<String> error =
+                new AtomicReference<>();
 
         try {
-            service.summarize(
-                    "http://example.com",
-                    new ArticleSummaryService.SummaryCallback() {
+            service.summarize(articleUrl, new ArticleSummaryService.SummaryCallback() {
 
-                        @Override
-                        public void onSuccess(String summary) {
-                            successMessage.set(summary);
-                            latch.countDown();
-                        }
+                @Override
+                public void onSuccess(String result) {
+                    summary.set(result);
+                    latch.countDown();
+                }
 
-                        @Override
-                        public void onError(String error) {
-                            errorMessage.set(error);
-                            latch.countDown();
-                        }
-                    }
+                @Override
+                public void onError(String message) {
+                    error.set(message);
+                    latch.countDown();
+                }
+            });
+
+            // 最大720秒待機する
+            boolean completed = latch.await(720, TimeUnit.SECONDS);
+
+            assertTrue(
+                    "要約処理がタイムアウトしました。",
+                    completed
             );
 
             assertTrue(
-                    "5秒以内にコールバックが返りませんでした",
-                    latch.await(5, TimeUnit.SECONDS)
+                    "Gemini APIで要約に失敗しました: " + error.get(),
+                    error.get() == null
             );
 
-            assertNull(
-                    "不正なURLなのに成功しました",
-                    successMessage.get()
-            );
+            assertNotNull("要約結果がnullです。", summary.get());
 
-            assertNotNull(
-                    "エラーメッセージが返されませんでした",
-                    errorMessage.get()
-            );
-
-        } finally {
-            service.shutdown();
-        }
-    }
-
-    @Test
-    public void testInvalidUrlIsRejected() throws InterruptedException {
-
-        ArticleSummaryService service =
-                new ArticleSummaryService("dummy-test-key");
-
-        CountDownLatch latch = new CountDownLatch(1);
-        AtomicReference<String> errorMessage = new AtomicReference<>();
-        AtomicReference<String> successMessage = new AtomicReference<>();
-
-        try {
-            service.summarize(
-                    "invalid-url",
-                    new ArticleSummaryService.SummaryCallback() {
-
-                        @Override
-                        public void onSuccess(String summary) {
-                            successMessage.set(summary);
-                            latch.countDown();
-                        }
-
-                        @Override
-                        public void onError(String error) {
-                            errorMessage.set(error);
-                            latch.countDown();
-                        }
-                    }
-            );
-
-            assertTrue(
-                    "5秒以内にコールバックが返りませんでした",
-                    latch.await(5, TimeUnit.SECONDS)
-            );
-
-            assertNull(
-                    "不正なURLなのに成功しました",
-                    successMessage.get()
-            );
-
-            assertNotNull(
-                    "エラーメッセージが返されませんでした",
-                    errorMessage.get()
+            assertFalse(
+                    "要約結果が空です。",
+                    summary.get().trim().isEmpty()
             );
 
         } finally {

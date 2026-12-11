@@ -5,6 +5,7 @@ import android.os.Looper;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -140,7 +141,7 @@ public class ArticleSummaryService {
 
             return trimmedUrl;
 
-        } catch (java.net.URISyntaxException e) {
+        } catch (URISyntaxException e) {
             throw new IllegalArgumentException(
                     "URLの形式が正しくありません。",
                     e

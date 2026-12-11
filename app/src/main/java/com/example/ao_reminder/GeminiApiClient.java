@@ -42,13 +42,13 @@ public class GeminiApiClient {
 
         this.httpClient = new OkHttpClient.Builder()
                 .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(120, TimeUnit.SECONDS)
+                .readTimeout(600, TimeUnit.SECONDS)
                 .writeTimeout(30, TimeUnit.SECONDS)
-                .callTimeout(150, TimeUnit.SECONDS)
+                .callTimeout(660, TimeUnit.SECONDS)
                 .build();
     }
 
-    // 記事URLをGeminiで取得・要約する
+    // 記事URLをGeminiに渡して要約を取得する
     public String summarize(String articleUrl) throws IOException {
 
         String normalizedUrl = normalizeUrl(articleUrl);
@@ -115,8 +115,8 @@ public class GeminiApiClient {
                     "次の記事URLの内容を取得し、日本語で要約してください。\n"
                             + "記事URL: " + articleUrl + "\n\n"
                             + "次の形式で出力してください。\n"
-                            + "【概要】記事全体の内容を2〜3文で説明\n"
-                            + "【重要なポイント】重要な点を3〜5個、箇条書きで説明\n"
+                            + "【要約】記事全体の内容を3文で説明\n"
+                            + "【重要なポイント】重要な点を箇条書きで説明\n"
                             + "【結論】記事の結論を簡潔に説明\n\n"
                             + "注意事項:\n"
                             + "・記事本文に書かれていない情報を追加しないでください。\n"
@@ -155,8 +155,8 @@ public class GeminiApiClient {
 
         if (!"completed".equals(responseStatus)) {
             throw new ResponseFormatException(
-                    "Geminiの処理が正常に完了していません。"
-                            + " status: " + responseStatus
+                    "Geminiの処理が正常に完了していません。 status: "
+                            + responseStatus
             );
         }
 
@@ -225,8 +225,7 @@ public class GeminiApiClient {
                     requestedUrlSucceeded = true;
                 } else {
                     throw new UrlFetchException(
-                            "記事URLの取得に失敗しました。"
-                                    + " status: "
+                            "記事URLの取得に失敗しました。 status: "
                                     + (resultStatus.isEmpty()
                                     ? "未指定"
                                     : resultStatus)
@@ -252,7 +251,7 @@ public class GeminiApiClient {
 
         if (summary.trim().isEmpty()) {
             throw new ResponseFormatException(
-                    "記事取得には成功しましたが、要約文がありません。"
+                    "記事の取得には成功しましたが、要約文がありません。"
             );
         }
 
