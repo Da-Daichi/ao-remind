@@ -1,26 +1,89 @@
 package com.example.ao_reminder;
 
-import android.content.Context;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
-import androidx.test.platform.app.InstrumentationRegistry;
+import android.os.Bundle;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import static org.junit.Assert.*;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * Instrumented test, which will execute on an Android device.
- *
- * @see <a href="http://d.android.com/tools/testing">Testing documentation</a>
- */
 @RunWith(AndroidJUnit4.class)
 public class ExampleInstrumentedTest {
+
     @Test
-    public void useAppContext() {
-        // Context of the app under test.
-        Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        assertEquals("com.example.ao_reminder", appContext.getPackageName());
+    public void testArticleSummaryWithGemini() throws InterruptedException {
+
+        // テスト実行時に渡されたAPIキーと記事URLを取得する
+        Bundle arguments =
+                InstrumentationRegistry.getArguments();
+
+        String apiKey = arguments.getString("geminiApiKey");
+        String articleUrl = arguments.getString("articleUrl");
+
+        assertNotNull("Gemini APIキーが指定されていません。", apiKey);
+        assertFalse("Gemini APIキーが空です。", apiKey.trim().isEmpty());
+
+        assertNotNull("記事URLが指定されていません。", articleUrl);
+        assertFalse("記事URLが空です。", articleUrl.trim().isEmpty());
+
+        ArticleSummaryService service =
+                new ArticleSummaryService(apiKey);
+
+        CountDownLatch latch = new CountDownLatch(1);
+
+        AtomicReference<String> summary =
+                new AtomicReference<>();
+
+        AtomicReference<String> error =
+                new AtomicReference<>();
+
+        try {
+            service.summarize(articleUrl, new ArticleSummaryService.SummaryCallback() {
+
+                @Override
+                public void onSuccess(String result) {
+                    summary.set(result);
+                    latch.countDown();
+                }
+
+                @Override
+                public void onError(String message) {
+                    error.set(message);
+                    latch.countDown();
+                }
+            });
+
+            // 最大720秒待機する
+            boolean completed = latch.await(720, TimeUnit.SECONDS);
+
+            assertTrue(
+                    "要約処理がタイムアウトしました。",
+                    completed
+            );
+
+            assertTrue(
+                    "Gemini APIで要約に失敗しました: " + error.get(),
+                    error.get() == null
+            );
+
+            assertNotNull("要約結果がnullです。", summary.get());
+
+            assertFalse(
+                    "要約結果が空です。",
+                    summary.get().trim().isEmpty()
+            );
+
+        } finally {
+            service.shutdown();
+        }
     }
 }
