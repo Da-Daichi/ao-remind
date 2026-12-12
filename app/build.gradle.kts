@@ -41,4 +41,5 @@ dependencies {
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
     implementation("io.github.open-spaced-repetition:fsrs:1.0.0")
+    implementation("android.arch.lifecycle:extensions:1.1.1")
 }
