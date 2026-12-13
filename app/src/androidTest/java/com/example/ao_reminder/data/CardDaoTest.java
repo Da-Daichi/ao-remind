@@ -13,6 +13,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 
 /** カードの保存・読み戻しと、外部キーおよび一意制約を確認するテスト */
 @RunWith(AndroidJUnit4.class)
@@ -51,14 +53,18 @@ public class CardDaoTest {
         long cardId = cardDao.insertCard(card);
 
         CardEntity savedCard = cardDao.getCardById(cardId);
+        assertNotNull(savedCard);
+
+        assertEquals(Integer.valueOf(0), savedCard.step);
 
         assertEquals(cardId, savedCard.cardID);
         assertEquals(articleId, savedCard.articleID);
         assertEquals(CardEntity.CardState.NEW, savedCard.state);
-        assertEquals(0.0, savedCard.stability, 0.0);
-        assertEquals(0.0, savedCard.difficulty, 0.0);
+        assertNull(savedCard.stability);
+        assertNull(savedCard.difficulty);
         assertEquals(0, savedCard.reps);
         assertEquals(0, savedCard.lapses);
+
     }
 
     // 存在しない記事IDを参照するカードは外部キー制約で拒否されることを確認する
@@ -85,15 +91,17 @@ public class CardDaoTest {
                 null,
                 System.currentTimeMillis()
         ));
+
     }
 
     private CardEntity createNewCard(long articleId) {
         long now = System.currentTimeMillis();
         return new CardEntity(
                 articleId,
-                CardEntity.CardState.NEW,
-                0.0,
-                0.0,
+                CardEntity.CardState.NEW ,
+                0,
+                null,
+                null,
                 now,
                 now,
                 0,

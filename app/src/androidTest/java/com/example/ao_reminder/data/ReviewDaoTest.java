@@ -14,6 +14,8 @@ import org.junit.runner.RunWith;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /** 復習保存、ID不一致の拒否、トランザクションのロールバックを確認するテスト */
@@ -53,6 +55,7 @@ public class ReviewDaoTest {
         long now = System.currentTimeMillis();
 
         originalCard.state = CardEntity.CardState.REVIEW;
+        originalCard.step = null;
         originalCard.stability = 2.5;
         originalCard.difficulty = 4.0;
         originalCard.dueAt = now + 86_400_000L;
@@ -76,6 +79,7 @@ public class ReviewDaoTest {
         List<ReviewLogEntity> logs =
                 reviewDao.getLogsForCard(originalCard.cardID);
 
+        assertNotNull(savedCard);
         assertEquals(CardEntity.CardState.REVIEW, savedCard.state);
         assertEquals(2.5, savedCard.stability, 0.0);
         assertEquals(1, savedCard.reps);
@@ -92,6 +96,7 @@ public class ReviewDaoTest {
     public void mismatchedCardIdsDoNotChangeCardOrAddLog() {
         CardEntity originalCard = insertNewCard();
         originalCard.state = CardEntity.CardState.REVIEW;
+        originalCard.step = null;
 
         ReviewLogEntity mismatchedLog = new ReviewLogEntity(
                 originalCard.cardID + 1L,
@@ -111,9 +116,12 @@ public class ReviewDaoTest {
         }
 
         assertTrue("異なるcardIDは拒否される必要があります", rejected);
+        CardEntity unchangedCard = cardDao.getCardById(originalCard.cardID);
+        assertNotNull(unchangedCard);
+
         assertEquals(
                 CardEntity.CardState.NEW,
-                cardDao.getCardById(originalCard.cardID).state
+                unchangedCard.state
         );
         assertTrue(reviewDao.getLogsForCard(originalCard.cardID).isEmpty());
     }
@@ -123,6 +131,7 @@ public class ReviewDaoTest {
     public void failedReviewLogInsertRollsBackCardUpdate() {
         CardEntity originalCard = insertNewCard();
         originalCard.state = CardEntity.CardState.REVIEW;
+        originalCard.step = null;
         originalCard.stability = 3.0;
 
         ReviewLogEntity invalidLog = new ReviewLogEntity(
@@ -146,9 +155,11 @@ public class ReviewDaoTest {
         assertTrue("無効なReviewLogは保存に失敗する必要があります", insertFailed);
         CardEntity cardAfterFailure =
                 cardDao.getCardById(originalCard.cardID);
+        assertNotNull(cardAfterFailure);
 
         assertEquals(CardEntity.CardState.NEW, cardAfterFailure.state);
-        assertEquals(0.0, cardAfterFailure.stability, 0.0);
+        assertNull(cardAfterFailure.stability);
+        assertNull(cardAfterFailure.difficulty);
         assertTrue(reviewDao.getLogsForCard(originalCard.cardID).isEmpty());
     }
 
@@ -167,8 +178,9 @@ public class ReviewDaoTest {
         CardEntity newCard = new CardEntity(
                 articleId,
                 CardEntity.CardState.NEW,
-                0.0,
-                0.0,
+                0,
+                null,
+                null,
                 now,
                 now,
                 0,

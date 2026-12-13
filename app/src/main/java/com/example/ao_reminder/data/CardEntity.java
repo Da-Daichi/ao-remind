@@ -1,6 +1,7 @@
 package com.example.ao_reminder.data;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
@@ -46,13 +47,19 @@ public class CardEntity {
     @ColumnInfo(name = "state")
     public CardState state;
 
+    @Nullable
+    @ColumnInfo(name = "step")
+    public Integer step;
+
     // 記憶の安定性を表すFSRSの値
+    @Nullable
     @ColumnInfo(name = "stability")
-    public double stability;
+    public Double stability;
 
     // カードの難しさを表すFSRSの値
+    @Nullable
     @ColumnInfo(name = "difficulty")
-    public double difficulty;
+    public Double difficulty;
 
     // 次回復習する予定日時（Unix epochのミリ秒）
     @ColumnInfo(name = "due_at")
@@ -78,9 +85,10 @@ public class CardEntity {
 
 
 
-    public CardEntity(long articleID, @NonNull CardState state, double stability, double difficulty, long dueAt, long lastReviewAt, int reps, int lapses, long elapsedDays, long scheduledDays) {
+    public CardEntity(long articleID, @NonNull CardState state, @Nullable Integer step, @Nullable Double stability, @Nullable Double difficulty, long dueAt, long lastReviewAt, int reps, int lapses, long elapsedDays, long scheduledDays) {
         this.articleID = articleID;
         this.state = state;
+        this.step = step;
         this.stability = stability;
         this.difficulty = difficulty;
         this.dueAt = dueAt;
