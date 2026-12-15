@@ -35,7 +35,8 @@ public class ArticleEditViewModel extends ViewModel {
             URI uri = URI.create(input);
 
             if ("https".equalsIgnoreCase(uri.getScheme())
-                    && uri.getHost() != null) {
+                    && uri.getHost() != null
+                    && uri.getUserInfo() == null) {
                 return null;
             }
         } catch (IllegalArgumentException e) {

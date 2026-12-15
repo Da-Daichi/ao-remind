@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class ArticleListViewModel extends ViewModel {
     private final MutableLiveData<List<Article>> articles =
@@ -16,6 +17,7 @@ public class ArticleListViewModel extends ViewModel {
     }
 
     public void changeArticles(List<Article> input) {
+        Objects.requireNonNull(input, "記事一覧は必須です。");
         articles.setValue(new ArrayList<>(input));
     }
 }
