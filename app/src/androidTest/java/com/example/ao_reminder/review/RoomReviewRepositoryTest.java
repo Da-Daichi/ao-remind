@@ -25,6 +25,7 @@ import io.github.openspacedrepetition.CardAndReviewLog;
 import io.github.openspacedrepetition.Rating;
 import io.github.openspacedrepetition.State;
 
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -72,15 +73,19 @@ public class RoomReviewRepositoryTest {
     public void review_secondGoodRating_updatesSameCardAndAddsReviewLog() {
         long articleId = insertTestArticle();
 
-        service.review(articleId, Rating.GOOD);
+        CardAndReviewLog firstResult = service.review(articleId, Rating.GOOD);
 
         Card firstCard = repository.findCardByArticleId(articleId);
         assertNotNull(firstCard);
+        assertEquals(firstCard.getCardId(), firstResult.card().getCardId());
+        assertEquals(firstCard.getCardId(), firstResult.reviewLog().cardId());
         assertEquals(State.LEARNING, firstCard.getState());
         assertEquals(Integer.valueOf(1), firstCard.getStep());
 
         int cardId = firstCard.getCardId();
-        assertEquals(1, database.reviewDao().getLogsForCard(cardId).size());
+        List<ReviewLogEntity> firstLogs = database.reviewDao().getLogsForCard(cardId);
+        assertEquals(1, firstLogs.size());
+        assertEquals(CardEntity.CardState.NEW, firstLogs.get(0).state);
 
         service.review(articleId, Rating.GOOD);
 
@@ -98,6 +103,7 @@ public class RoomReviewRepositoryTest {
 
         List<ReviewLogEntity> logs = database.reviewDao().getLogsForCard(cardId);
         assertEquals(2, logs.size());
+        assertTrue(logs.stream().anyMatch(log -> log.state == CardEntity.CardState.LEARNING));
 
         for (ReviewLogEntity log : logs) {
             assertEquals(ReviewLogEntity.Rating.GOOD, log.rating);
