@@ -16,4 +16,8 @@ public abstract class CardDao {
     @Nullable
     @Query("SELECT * FROM cards WHERE card_id = :cardId")
     public abstract CardEntity getCardById(long cardId);
+
+    @Nullable
+    @Query("SELECT * FROM cards WHERE article_id = :articleId")
+    public abstract CardEntity getCardByArticleId(long articleId);
 }

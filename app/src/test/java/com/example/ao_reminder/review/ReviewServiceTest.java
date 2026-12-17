@@ -2,6 +2,7 @@ package com.example.ao_reminder.review;
 
 import org.junit.Test;
 import java.time.Instant;
+import java.util.function.Supplier;
 import io.github.openspacedrepetition.Card;
 import io.github.openspacedrepetition.CardAndReviewLog;
 import io.github.openspacedrepetition.Rating;
@@ -21,6 +22,7 @@ public class ReviewServiceTest {
         assertEquals(12L, repository.savedArticleId);
         assertSame(result, repository.savedResult);
 
+        assertEquals(TestRepository.INITIAL_CARD_ID, result.card().getCardId());
         assertEquals(Rating.GOOD, result.reviewLog().rating());
         assertEquals(
                 result.card().getCardId(),
@@ -114,6 +116,8 @@ public class ReviewServiceTest {
     private static class TestRepository
             implements ReviewService.ReviewRepository {
 
+        private static final int INITIAL_CARD_ID = 100;
+
         Card card;
         long loadedArticleId;
         long savedArticleId;
@@ -134,6 +138,16 @@ public class ReviewServiceTest {
                 throw loadFailure;
             }
             return card;
+        }
+
+        @Override
+        public <T> T runInTransaction(Supplier<T> operation) {
+            return operation.get();
+        }
+
+        @Override
+        public Card createInitialCard(long articleId) {
+            return Card.builder().cardId(INITIAL_CARD_ID).build();
         }
 
         @Override

@@ -1,5 +1,6 @@
 package com.example.ao_reminder.review;
 import java.util.Objects;
+import java.util.function.Supplier;
 import io.github.openspacedrepetition.Card;
 import io.github.openspacedrepetition.CardAndReviewLog;
 import io.github.openspacedrepetition.Rating;
@@ -27,29 +28,22 @@ public class ReviewService {
             );
         }
 
-        Card card = choiceArticle(articleId);
+        return repository.runInTransaction(() -> {
+            Card card = repository.findCardByArticleId(articleId);
+            if (card == null) {
+                card = repository.createInitialCard(articleId);
+            }
 
-        if (card == null) {
-            card = firstLearning();
-        }
-
-        CardAndReviewLog result =
-                ReviewCalculator.review(card, rating);
-
-        repository.saveReview(articleId, result);
-        return result;
-    }
-
-    private Card choiceArticle(long articleId) {
-        return repository.findCardByArticleId(articleId);
-    }
-
-    private Card firstLearning() {
-        return Card.builder().build();
+            CardAndReviewLog result = ReviewCalculator.review(card, rating);
+            repository.saveReview(articleId, result);
+            return result;
+        });
     }
 
     public interface ReviewRepository {
+        <T> T runInTransaction(Supplier<T> operation);
         Card findCardByArticleId(long articleId);
+        Card createInitialCard(long articleId);
         void saveReview(long articleId, CardAndReviewLog result);
     }
 }

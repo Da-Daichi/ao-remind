@@ -17,6 +17,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertThrows;
 
 /** 復習保存、ID不一致の拒否、トランザクションのロールバックを確認するテスト */
 @RunWith(AndroidJUnit4.class)
@@ -191,5 +192,27 @@ public class ReviewDaoTest {
 
         long cardId = cardDao.insertCard(newCard);
         return cardDao.getCardById(cardId);
+    }
+
+    @Test
+    public void saveReviewThrowsWhenCardDoesNotExist() {
+        CardEntity card = insertNewCard();
+        long originalCardId = card.cardID;
+        card.cardID = -1L;
+
+        ReviewLogEntity log = new ReviewLogEntity(
+                card.cardID,
+                ReviewLogEntity.Rating.GOOD,
+                CardEntity.CardState.NEW,
+                System.currentTimeMillis(),
+                0L,
+                0L,
+                0L
+        );
+
+        assertThrows(IllegalStateException.class, () -> reviewDao.saveReview(card, log));
+
+        assertTrue(reviewDao.getLogsForCard(card.cardID).isEmpty());
+        assertTrue(reviewDao.getLogsForCard(originalCardId).isEmpty());
     }
 }
