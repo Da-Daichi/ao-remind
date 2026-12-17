@@ -36,4 +36,7 @@ public abstract class ArticleDao {
             @NonNull String uid,
             long lastViewedAt
     );
+
+    @Query("SELECT EXISTS (SELECT 1 FROM articles WHERE article_id = :articleId)")
+    public abstract boolean existsById(long articleId);
 }
