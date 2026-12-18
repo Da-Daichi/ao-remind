@@ -2,6 +2,7 @@ package com.example.ao_reminder.data;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.Query;
@@ -14,6 +15,9 @@ public abstract class ArticleDao {
     // 記事を1件追加し、自動採番された主キーを返す
     @Insert
     public abstract long insertArticle(@NonNull ArticleEntity article);
+
+    @Query("SELECT * FROM articles ORDER BY created_at DESC, article_id DESC")
+    public abstract LiveData<List<ArticleEntity>> observeArticles();
 
     // 指定ユーザーの記事を登録日時の新しい順に取得する
     @Query("SELECT * FROM articles WHERE uid = :uid ORDER BY created_at DESC")

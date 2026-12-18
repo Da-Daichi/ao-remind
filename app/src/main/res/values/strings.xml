@@ -10,6 +10,8 @@
     <string name="article_summary_label">要約</string>
     <string name="summarize_article">AIで要約</string>
     <string name="save_article">保存</string>
+    <string name="article_title_required">タイトルを入力してください。</string>
+    <string name="article_save_error">記事を保存できませんでした。もう一度お試しください。</string>
 
     <string name="open_article">記事を開く</string>
     <string name="show_summary">要約を見る</string>
