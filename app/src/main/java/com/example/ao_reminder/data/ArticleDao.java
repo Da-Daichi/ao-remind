@@ -39,4 +39,15 @@ public abstract class ArticleDao {
 
     @Query("SELECT EXISTS (SELECT 1 FROM articles WHERE article_id = :articleId)")
     public abstract boolean existsById(long articleId);
+
+    @Nullable
+    @Query(
+            "SELECT a.* FROM articles AS a " +
+                    "LEFT JOIN cards AS c ON c.article_id = a.article_id " +
+                    "WHERE c.card_id IS NULL OR c.due_at <= :nowMillis " +
+                    "ORDER BY CASE WHEN c.card_id IS NULL THEN 1 ELSE 0 END, " +
+                    "c.due_at ASC, a.created_at ASC, a.article_id ASC " +
+                    "LIMIT 1"
+    )
+    public abstract ArticleEntity findNextArticleForReview(long nowMillis);
 }
