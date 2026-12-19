@@ -81,6 +81,7 @@ public class ReviewNotificationWorkerTest {
                     manager.getNotificationChannel("review_reminders");
             assertNotNull(channel);
             assertEquals("復習のリマインド", channel.getName());
+            assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.getImportance());
         }
 
         boolean channelEnabled =
@@ -105,6 +106,7 @@ public class ReviewNotificationWorkerTest {
         assertNotNull(postedNotification);
         Notification notification = postedNotification.getNotification();
         assertEquals(title, notification.extras.getCharSequence(Notification.EXTRA_TEXT));
+        assertNotNull(notification.contentIntent);
     }
 
     @Test

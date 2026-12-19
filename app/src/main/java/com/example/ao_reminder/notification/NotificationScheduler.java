@@ -40,36 +40,7 @@ public final class NotificationScheduler {
         if (context == null || cardId <= 0 || dueAtMillis <= 0) {
             return;
         }
-
-        // 予定時刻と現在時刻の差を取り、WorkManager に渡す遅延時間（ミリ秒）を求める
-        // 予定時刻がすでに過ぎている場合は、負の遅延にならないよう 0 にする
-        long delayMillis = Math.max(
-                0L,
-                dueAtMillis - System.currentTimeMillis()
-        );
-
-        // Worker が実行時に必要とするカード ID と記事タイトルを入力データにまとめる
-        Data input = new Data.Builder()
-                .putLong(ReviewNotificationWorker
-                        .KEY_CARD_ID, cardId)
-                .putString(ReviewNotificationWorker
-                        .KEY_ARTICLE_TITLE, articleTitle)
-                .build();
-
-        // 指定時間後に一度だけ ReviewNotificationWorker を実行する依頼を作る
-        OneTimeWorkRequest request =
-                new OneTimeWorkRequest.Builder(ReviewNotificationWorker.class)
-                        .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
-                        .setInputData(input)
-                        .build();
-
-        // カードごとに一意な名前で登録し、既存の同カード通知があれば今回の予約で置き換える
-        WorkManager.getInstance(context).enqueueUniqueWork(
-                uniqueWorkName(cardId),
-                ExistingWorkPolicy.REPLACE,
-                request
-        );
-
+        enqueue(context, cardId, dueAtMillis, articleTitle, ExistingWorkPolicy.REPLACE);
     }
 
         /**
@@ -87,7 +58,8 @@ public final class NotificationScheduler {
         }
 
         /**
-         * DB から取得した既存カード一覧の通知をまとめて再予約する
+         * DB から取得した既存カード一覧のうち、まだ予定時刻を過ぎていない通知だけをまとめて再予約する。
+         * すでに予定時刻を過ぎたカードは再通知を防ぐためスキップし、既存の未実行予約は KEEP で維持する。
          *
          * @param context WorkManager を取得するための Android コンテキスト
          * @param cards 再同期するカード一覧
@@ -96,14 +68,58 @@ public final class NotificationScheduler {
                 Context context,
                 List<CardDao.CardNotificationInfo> cards
         ) {
-            if (cards == null) {
+            if (context == null || cards == null) {
                 return;
             }
+            long nowMillis = System.currentTimeMillis();
             for (CardDao.CardNotificationInfo card : cards) {
-                if (card != null && card.cardId > 0 && card.dueAt > 0) {
-                    schedule(context, card.cardId, card.dueAt, card.articleTitle);
+                if (card != null && card.cardId > 0 && card.dueAt > nowMillis) {
+                    enqueue(
+                            context,
+                            card.cardId,
+                            card.dueAt,
+                            card.articleTitle,
+                            ExistingWorkPolicy.KEEP
+                    );
                 }
             }
+        }
+
+        private static void enqueue(
+                Context context,
+                long cardId,
+                long dueAtMillis,
+                String articleTitle,
+                ExistingWorkPolicy policy
+        ) {
+            // 予定時刻と現在時刻の差を取り、WorkManager に渡す遅延時間（ミリ秒）を求める
+            // 予定時刻がすでに過ぎている場合は、負の遅延にならないよう 0 にする
+            long delayMillis = Math.max(
+                    0L,
+                    dueAtMillis - System.currentTimeMillis()
+            );
+
+            // Worker が実行時に必要とするカード ID と記事タイトルを入力データにまとめる
+            Data input = new Data.Builder()
+                    .putLong(ReviewNotificationWorker
+                            .KEY_CARD_ID, cardId)
+                    .putString(ReviewNotificationWorker
+                            .KEY_ARTICLE_TITLE, articleTitle)
+                    .build();
+
+            // 指定時間後に一度だけ ReviewNotificationWorker を実行する依頼を作る
+            OneTimeWorkRequest request =
+                    new OneTimeWorkRequest.Builder(ReviewNotificationWorker.class)
+                            .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+                            .setInputData(input)
+                            .build();
+
+            // カードごとに一意な名前で登録する
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                    uniqueWorkName(cardId),
+                    policy,
+                    request
+            );
         }
 
         /**

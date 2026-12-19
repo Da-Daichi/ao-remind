@@ -1,6 +1,7 @@
 package com.example.ao_reminder;
 
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -19,6 +20,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.example.ao_reminder.data.AppDatabase;
 import com.example.ao_reminder.data.ArticleEntity;
+import com.example.ao_reminder.notification.NotificationScheduler;
 import com.example.ao_reminder.review.ReviewService;
 import com.example.ao_reminder.review.RoomReviewRepository;
 
@@ -43,14 +45,24 @@ public class ReviewActivity extends AppCompatActivity {
             return insets;
         });
 
-        AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+        Context appContext = getApplicationContext();
+        AppDatabase database = AppDatabase.getDatabase(appContext);
         ViewModelProvider.Factory factory = new ViewModelProvider.Factory() {
             @NonNull
             @Override
             public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
                 return modelClass.cast(new ReviewViewModel(
                         database.articleDao(),
-                        new ReviewService(new RoomReviewRepository(database))
+                        new ReviewService(
+                                new RoomReviewRepository(database),
+                                (cardId, dueAtMillis, articleTitle) ->
+                                        NotificationScheduler.schedule(
+                                                appContext,
+                                                cardId,
+                                                dueAtMillis,
+                                                articleTitle
+                                        )
+                        )
                 ));
             }
         };

@@ -1,19 +1,24 @@
 package com.example.ao_reminder.notification;
 
 import android.Manifest;
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.TaskStackBuilder;
 import androidx.core.content.ContextCompat;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
+
+import com.example.ao_reminder.MainActivity;
+import com.example.ao_reminder.ReviewActivity;
 
 /**
  * WorkManager によってバックグラウンドで起動され、復習通知を作成して表示する Worker
@@ -79,13 +84,19 @@ public class ReviewNotificationWorker extends Worker {
             return Result.success();
         }
 
-        // 通知の小アイコン、タイトル、本文、優先度、タップ後の自動消去を設定する Builder
+        // 通知タップ時に記事一覧→復習画面のスタックで復習画面を開く PendingIntent を作る
+        PendingIntent contentIntent = createReviewPendingIntent(context, cardId);
+
+        // 通知の小アイコン、タイトル、本文、優先度、タップ遷移、タップ後の自動消去を設定する Builder
         NotificationCompat.Builder notification =
                 new NotificationCompat.Builder(context, CHANNEL_ID)
                         .setSmallIcon(android.R.drawable.ic_popup_reminder)
-                        .setContentTitle("復習しましょう！")
+                        .setContentTitle("次の記事を復習しましょう！")
                         .setContentText(articleTitle)
-                        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                        .setPriority(NotificationCompat.PRIORITY_HIGH)
+                        .setDefaults(NotificationCompat.DEFAULT_ALL)
+                        .setOnlyAlertOnce(true)
+                        .setContentIntent(contentIntent)
                         .setAutoCancel(true);
 
         // Builder の設定を Notification に完成させ、カードごとの識別子で Android に投稿する
@@ -97,6 +108,21 @@ public class ReviewNotificationWorker extends Worker {
     }
 
     /**
+     * 通知タップ時に復習画面を開き、戻る操作で一覧画面へ戻れる PendingIntent を生成する
+     */
+    private static PendingIntent createReviewPendingIntent(Context context, long cardId) {
+        Intent mainIntent = new Intent(context, MainActivity.class);
+        Intent reviewIntent = new Intent(context, ReviewActivity.class);
+        return TaskStackBuilder.create(context)
+                .addNextIntent(mainIntent)
+                .addNextIntent(reviewIntent)
+                .getPendingIntent(
+                        Long.hashCode(cardId),
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                );
+    }
+
+    /**
      * Android 8.0 以降で必要な復習通知チャンネルを作成・登録する
      */
     private static void createNotificationChannel(Context context) {
@@ -105,11 +131,11 @@ public class ReviewNotificationWorker extends Worker {
             return;
         }
 
-        // 設定アプリに表示する名前と、通知の重要度を持つチャンネル情報を作成
+        // 設定アプリに表示する名前と、ヘッドアップ表示用の重要度（HIGH）を持つチャンネル情報を作成
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
                 "復習のリマインド",
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_HIGH
         );
 
         // Android の通知チャンネルを登録するシステムサービスを取得する
