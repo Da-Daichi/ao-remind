@@ -17,6 +17,8 @@ public class ArticleSummaryService {
             Executors.newSingleThreadExecutor();
 
     private final GeminiApiClient geminiApiClient;
+    private final ArticleBodyExtractor articleBodyExtractor =
+            new ArticleBodyExtractor();
 
     private final Handler mainHandler =
             new Handler(Looper.getMainLooper());
@@ -35,10 +37,8 @@ public class ArticleSummaryService {
     }
 
     // URLを受け取り、記事を要約する
-    public void summarize(
-            String url,
-            SummaryCallback callback
-    ) {
+
+    private void submitSummary(SummaryTask task, SummaryCallback callback) {
 
         if (callback == null) {
             throw new IllegalArgumentException(
@@ -58,14 +58,8 @@ public class ArticleSummaryService {
             executor.execute(() -> {
 
                 try {
-                    String validatedUrl = validateUrl(url);
-
-                    String summary =
-                            geminiApiClient.summarize(validatedUrl);
-
-                    mainHandler.post(() ->
-                            callback.onSuccess(summary)
-                    );
+                    String summary = task.run();
+                    mainHandler.post(() -> callback.onSuccess(summary));
 
                 } catch (IllegalArgumentException e) {
 
@@ -116,7 +110,7 @@ public class ArticleSummaryService {
     }
 
     // URL形式を確認する
-    private String validateUrl(String url) {
+    private static String validateUrl(String url) {
 
         if (url == null || url.trim().isEmpty()) {
             throw new IllegalArgumentException(
@@ -154,6 +148,37 @@ public class ArticleSummaryService {
 
         if (isShutdown.compareAndSet(false, true)) {
             executor.shutdown();
+        }
+    }
+    @FunctionalInterface
+    private interface SummaryTask {
+        String run() throws IOException;
+    }
+
+    public void summarize(String url, SummaryCallback callback) {
+        submitSummary(
+                () -> geminiApiClient.summarize(validateUrl(url)),
+                callback
+        );
+    }
+
+    public void summarizeWithFallback(String url, SummaryCallback callback) {
+        submitSummary(() -> {
+            String validatedUrl = validateUrl(url);
+            String text = fetchArticleText(validatedUrl);
+            if (text != null) {
+                return geminiApiClient.summarizeText(text);
+            }
+
+            return geminiApiClient.summarize(validatedUrl);
+        }, callback);
+    }
+
+    private String fetchArticleText(String url) {
+        try {
+            return articleBodyExtractor.fetchSummarizableText(url);
+        } catch (IOException | IllegalArgumentException e) {
+            return null;
         }
     }
 }
