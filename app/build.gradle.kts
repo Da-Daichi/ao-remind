@@ -63,6 +63,9 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+    androidTestImplementation("androidx.work:work-testing:2.12.0")
+    androidTestImplementation("androidx.test:rules:1.7.0")
+    implementation("androidx.work:work-runtime:2.12.0")
     implementation("io.github.open-spaced-repetition:fsrs:1.0.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.3")
 }

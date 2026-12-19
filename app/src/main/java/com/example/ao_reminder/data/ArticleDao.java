@@ -45,6 +45,10 @@ public abstract class ArticleDao {
     public abstract boolean existsById(long articleId);
 
     @Nullable
+    @Query("SELECT title FROM articles WHERE article_id = :articleId")
+    public abstract String getTitleById(long articleId);
+
+    @Nullable
     @Query(
             "SELECT a.* FROM articles AS a " +
                     "LEFT JOIN cards AS c ON c.article_id = a.article_id " +

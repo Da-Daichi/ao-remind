@@ -109,6 +109,11 @@ public class RoomReviewRepository
         });
     }
 
+    @Override
+    public String findArticleTitleById(long articleId){
+        return articleDao.getTitleById(articleId);
+    }
+
     private static CardEntity toCardEntity(
             long articleId,
             CardEntity previous,

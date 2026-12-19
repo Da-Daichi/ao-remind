@@ -112,6 +112,40 @@ public class ReviewServiceTest {
         assertEquals(0, repository.saveCalls);
     }
 
+    @Test
+    public void reviewSchedulesReminderWithCardDueAndArticleTitle() {
+        TestRepository repository = new TestRepository();
+        repository.articleTitle = "復習通知テスト記事";
+        TestReminderScheduler scheduler = new TestReminderScheduler();
+        ReviewService service = new ReviewService(repository, scheduler);
+
+        CardAndReviewLog result = service.review(12L, Rating.GOOD);
+
+        assertEquals(1, scheduler.scheduleCalls);
+        assertEquals(result.card().getCardId(), scheduler.scheduledCardId);
+        assertEquals(
+                result.card().getDue().toEpochMilli(),
+                scheduler.scheduledDueAtMillis
+        );
+        assertEquals("復習通知テスト記事", scheduler.scheduledArticleTitle);
+    }
+
+    @Test
+    public void saveFailureDoesNotScheduleReminder() {
+        TestRepository repository = new TestRepository();
+        repository.articleTitle = "保存失敗テスト記事";
+        repository.saveFailure = new IllegalStateException("保存失敗");
+        TestReminderScheduler scheduler = new TestReminderScheduler();
+        ReviewService service = new ReviewService(repository, scheduler);
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.review(12L, Rating.GOOD)
+        );
+
+        assertEquals(0, scheduler.scheduleCalls);
+    }
+
     //DB未実装のため、仮で設定している。
     private static class TestRepository
             implements ReviewService.ReviewRepository {
@@ -119,6 +153,7 @@ public class ReviewServiceTest {
         private static final int INITIAL_CARD_ID = 100;
 
         Card card;
+        String articleTitle;
         long loadedArticleId;
         long savedArticleId;
         int loadCalls;
@@ -164,6 +199,32 @@ public class ReviewServiceTest {
             savedArticleId = articleId;
             savedResult = result;
             card = result.card();
+        }
+
+        @Override
+        public String findArticleTitleById(long articleId) {
+            return articleTitle;
+        }
+    }
+
+    private static class TestReminderScheduler
+            implements ReviewService.ReminderScheduler {
+
+        int scheduleCalls;
+        long scheduledCardId;
+        long scheduledDueAtMillis;
+        String scheduledArticleTitle;
+
+        @Override
+        public void schedule(
+                long cardId,
+                long dueAtMillis,
+                String articleTitle
+        ) {
+            scheduleCalls++;
+            scheduledCardId = cardId;
+            scheduledDueAtMillis = dueAtMillis;
+            scheduledArticleTitle = articleTitle;
         }
     }
 }
