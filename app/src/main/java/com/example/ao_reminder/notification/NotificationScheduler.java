@@ -7,6 +7,9 @@ import androidx.work.ExistingWorkPolicy;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 
+import com.example.ao_reminder.data.CardDao;
+
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 
@@ -74,6 +77,26 @@ public final class NotificationScheduler {
         public static void cancel(Context context, long cardId) {
             WorkManager.getInstance(context)
                     .cancelUniqueWork(uniqueWorkName(cardId));
+        }
+
+        /**
+         * DB から取得した既存カード一覧の通知をまとめて再予約する
+         *
+         * @param context WorkManager を取得するための Android コンテキスト
+         * @param cards 再同期するカード一覧
+         */
+        public static void resyncAll(
+                Context context,
+                List<CardDao.CardNotificationInfo> cards
+        ) {
+            if (cards == null) {
+                return;
+            }
+            for (CardDao.CardNotificationInfo card : cards) {
+                if (card != null && card.cardId > 0 && card.dueAt > 0) {
+                    schedule(context, card.cardId, card.dueAt, card.articleTitle);
+                }
+            }
         }
 
         /**

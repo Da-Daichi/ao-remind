@@ -151,6 +151,29 @@ public class RoomReviewRepositoryTest {
         );
     }
 
+    @Test
+    public void review_withReminderScheduler_schedulesSavedCardAndArticleTitle() {
+        long articleId = insertTestArticle();
+        long[] scheduledCardId = new long[1];
+        long[] scheduledDueAt = new long[1];
+        String[] scheduledTitle = new String[1];
+
+        ReviewService serviceWithScheduler = new ReviewService(
+                repository,
+                (cardId, dueAtMillis, articleTitle) -> {
+                    scheduledCardId[0] = cardId;
+                    scheduledDueAt[0] = dueAtMillis;
+                    scheduledTitle[0] = articleTitle;
+                }
+        );
+
+        CardAndReviewLog result = serviceWithScheduler.review(articleId, Rating.GOOD);
+
+        assertEquals(result.card().getCardId(), scheduledCardId[0]);
+        assertEquals(result.card().getDue().toEpochMilli(), scheduledDueAt[0]);
+        assertEquals("テスト記事", scheduledTitle[0]);
+    }
+
     private long insertTestArticle() {
         return database.articleDao().insertArticle(new ArticleEntity(
                 USER_ID,

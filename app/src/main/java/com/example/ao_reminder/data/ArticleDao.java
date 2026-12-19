@@ -39,4 +39,8 @@ public abstract class ArticleDao {
 
     @Query("SELECT EXISTS (SELECT 1 FROM articles WHERE article_id = :articleId)")
     public abstract boolean existsById(long articleId);
+
+    @Nullable
+    @Query("SELECT title FROM articles WHERE article_id = :articleId")
+    public abstract String getTitleById(long articleId);
 }

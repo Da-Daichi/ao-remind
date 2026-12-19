@@ -11,11 +11,14 @@ import androidx.test.rule.GrantPermissionRule;
 import androidx.work.WorkInfo;
 import androidx.work.WorkManager;
 
+import com.example.ao_reminder.data.CardDao;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -153,6 +156,42 @@ public class NotificationSchedulerTest {
                 postedNotification.getNotification().extras
                         .getCharSequence(Notification.EXTRA_TEXT)
         );
+    }
+
+    @Test
+    public void resyncAllEnqueuesValidCardsAndIgnoresInvalidEntries() throws Exception {
+        long secondCardId = cardId + 1L;
+        String secondWorkName = "review-notification-" + secondCardId;
+        long futureDue1 = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(24);
+        long futureDue2 = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(48);
+
+        try {
+            NotificationScheduler.resyncAll(context, null);
+            NotificationScheduler.resyncAll(
+                    context,
+                    Arrays.asList(
+                            new CardDao.CardNotificationInfo(cardId, futureDue1, "再同期記事1"),
+                            null,
+                            new CardDao.CardNotificationInfo(0L, futureDue1, "不正ID"),
+                            new CardDao.CardNotificationInfo(cardId + 2L, 0L, "予定時刻なし"),
+                            new CardDao.CardNotificationInfo(secondCardId, futureDue2, "再同期記事2")
+                    )
+            );
+
+            WorkInfo firstWork = findEnqueuedWork(workManager
+                    .getWorkInfosForUniqueWork(workName)
+                    .get(10, TimeUnit.SECONDS));
+            WorkInfo secondWork = findEnqueuedWork(workManager
+                    .getWorkInfosForUniqueWork(secondWorkName)
+                    .get(10, TimeUnit.SECONDS));
+
+            assertTrue(firstWork.getTags().contains(ReviewNotificationWorker.class.getName()));
+            assertTrue(secondWork.getTags().contains(ReviewNotificationWorker.class.getName()));
+        } finally {
+            workManager.cancelUniqueWork(secondWorkName)
+                    .getResult()
+                    .get(10, TimeUnit.SECONDS);
+        }
     }
 
     private StatusBarNotification findPostedNotification(long notificationCardId) {

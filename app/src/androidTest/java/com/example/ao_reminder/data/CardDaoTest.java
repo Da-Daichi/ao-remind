@@ -12,6 +12,8 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -82,16 +84,61 @@ public class CardDaoTest {
         cardDao.insertCard(createNewCard(articleId));
     }
 
+    // 指定ユーザーの due_at > 0 のカードだけを due_at 昇順で取得できることを確認する
+    @Test
+    public void getScheduledNotificationsForUserReturnsOnlyTargetUsersDueCardsInOrder() {
+        long now = System.currentTimeMillis();
+        long laterArticleId = insertArticleForUser("user-1", "あとの復習記事");
+        long earlierArticleId = insertArticleForUser("user-1", "さきの復習記事");
+        long noDueArticleId = insertArticleForUser("user-1", "予定なし記事");
+        long otherUserArticleId = insertArticleForUser("user-2", "別ユーザーの記事");
+
+        long laterCardId = cardDao.insertCard(createCardWithDue(laterArticleId, now + 20_000L));
+        long earlierCardId = cardDao.insertCard(createCardWithDue(earlierArticleId, now + 10_000L));
+        cardDao.insertCard(createCardWithDue(noDueArticleId, 0L));
+        cardDao.insertCard(createCardWithDue(otherUserArticleId, now + 5_000L));
+
+        List<CardDao.CardNotificationInfo> results =
+                cardDao.getScheduledNotificationsForUser("user-1");
+
+        assertEquals(2, results.size());
+        assertEquals(earlierCardId, results.get(0).cardId);
+        assertEquals(now + 10_000L, results.get(0).dueAt);
+        assertEquals("さきの復習記事", results.get(0).articleTitle);
+        assertEquals(laterCardId, results.get(1).cardId);
+        assertEquals(now + 20_000L, results.get(1).dueAt);
+        assertEquals("あとの復習記事", results.get(1).articleTitle);
+    }
+
     private long insertArticle() {
+        return insertArticleForUser("user-1", "テスト記事");
+    }
+
+    private long insertArticleForUser(String uid, String title) {
         return articleDao.insertArticle(new ArticleEntity(
-                "user-1",
-                "テスト記事",
+                uid,
+                title,
                 "https://example.com/article",
                 null,
                 null,
                 System.currentTimeMillis()
         ));
+    }
 
+    private CardEntity createCardWithDue(long articleId, long dueAt) {
+        return new CardEntity(
+                articleId,
+                CardEntity.CardState.REVIEW,
+                null,
+                2.0,
+                5.0,
+                dueAt,
+                System.currentTimeMillis(),
+                1,
+                0,
+                1L,
+                1L
+        );
     }
 
     private CardEntity createNewCard(long articleId) {
