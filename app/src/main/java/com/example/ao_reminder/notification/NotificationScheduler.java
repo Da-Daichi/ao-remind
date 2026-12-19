@@ -37,6 +37,9 @@ public final class NotificationScheduler {
      long dueAtMillis,
      String articleTitle
     ) {
+        if (context == null || cardId <= 0 || dueAtMillis <= 0) {
+            return;
+        }
         enqueue(context, cardId, dueAtMillis, articleTitle, ExistingWorkPolicy.REPLACE);
     }
 
@@ -47,6 +50,9 @@ public final class NotificationScheduler {
          * @param cardId キャンセル対象のカード ID。予約時と同じ名前の生成に使う
          */
         public static void cancel(Context context, long cardId) {
+            if (context == null || cardId <= 0) {
+                return;
+            }
             WorkManager.getInstance(context)
                     .cancelUniqueWork(uniqueWorkName(cardId));
         }
