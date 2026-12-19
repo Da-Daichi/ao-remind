@@ -55,42 +55,37 @@ public class ArticleSummaryViewModel extends ViewModel {
         articleUrl.setValue(url);
     }
 
-    // AI要約を実行する
     public void summarizeArticle() {
-
-        String url = articleUrl.getValue();
-
-        if (url == null || url.trim().isEmpty()) {
-            errorMessage.setValue("記事URLを入力してください。");
+        if (Boolean.TRUE.equals(isLoading.getValue())) {
             return;
         }
 
-        if (Boolean.TRUE.equals(isLoading.getValue())) {
+        String url = articleUrl.getValue();
+        if (url == null || url.trim().isEmpty()) {
+            errorMessage.setValue("記事URLを入力してください。");
             return;
         }
 
         isLoading.setValue(true);
         errorMessage.setValue(null);
         summary.setValue("");
-
-        summaryService.summarize(
-                url,
-                new ArticleSummaryService.SummaryCallback() {
-
-                    @Override
-                    public void onSuccess(String result) {
-                        summary.setValue(result);
-                        isLoading.setValue(false);
-                    }
-
-                    @Override
-                    public void onError(String error) {
-                        errorMessage.setValue(error);
-                        isLoading.setValue(false);
-                    }
-                }
-        );
+        summaryService.summarizeWithFallback(url, summaryCallback);
     }
+
+    private final ArticleSummaryService.SummaryCallback summaryCallback =
+            new ArticleSummaryService.SummaryCallback() {
+                @Override
+                public void onSuccess(String result) {
+                    summary.setValue(result);
+                    isLoading.setValue(false);
+                }
+
+                @Override
+                public void onError(String error) {
+                    errorMessage.setValue(error);
+                    isLoading.setValue(false);
+                }
+            };
 
     @Override
     protected void onCleared() {
