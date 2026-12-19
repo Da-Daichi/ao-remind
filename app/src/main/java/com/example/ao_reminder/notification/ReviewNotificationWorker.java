@@ -24,6 +24,8 @@ public class ReviewNotificationWorker extends Worker {
     static final String KEY_CARD_ID = "card_id";
     /** WorkManager の入力データから記事タイトルを取り出すためのキー */
     static final String KEY_ARTICLE_TITLE = "article_title";
+    /** 記事タイトルが未設定・空白のみのときに表示する代替本文 */
+    static final String DEFAULT_ARTICLE_TITLE = "タイトルの入力忘れ";
 
     /** Android の通知チャンネルを識別する ID。Builder とチャンネル登録で共通して使う */
     private static final String CHANNEL_ID = "review_reminders";
@@ -52,8 +54,12 @@ public class ReviewNotificationWorker extends Worker {
     public Result doWork() {
         // 予約時に渡されたカード ID。入力がなければ不正値として -1 を扱う
         long cardId = getInputData().getLong(KEY_CARD_ID, -1L);
-        // 通知本文に表示する記事タイトル。予約時に Data へ保存された値を読む
-        String articleTitle = getInputData().getString(KEY_ARTICLE_TITLE);
+        // 通知本文に表示する記事タイトル。未設定や空白のみの場合は代替文言を使う
+        String rawArticleTitle = getInputData().getString(KEY_ARTICLE_TITLE);
+        String articleTitle =
+                (rawArticleTitle == null || rawArticleTitle.trim().isEmpty())
+                        ? DEFAULT_ARTICLE_TITLE
+                        : rawArticleTitle.trim();
         // 正の ID がない場合は通知対象を特定できないため、この仕事を失敗として終了する
         if (cardId <= 0) {
             return Result.failure();

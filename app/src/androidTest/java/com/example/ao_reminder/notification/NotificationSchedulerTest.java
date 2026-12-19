@@ -79,6 +79,26 @@ public class NotificationSchedulerTest {
     }
 
     @Test
+    public void scheduleIgnoresInvalidCardIdAndDueAt() throws Exception {
+        long validDueAt = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(24);
+
+        NotificationScheduler.schedule(context, 0L, validDueAt, "不正ID");
+        NotificationScheduler.schedule(context, -1L, validDueAt, "負のID");
+        NotificationScheduler.schedule(context, cardId, 0L, "予定時刻0");
+        NotificationScheduler.schedule(context, cardId, -100L, "負の予定時刻");
+
+        assertEquals(0, countEnqueued(workManager
+                .getWorkInfosForUniqueWork("review-notification-0")
+                .get(10, TimeUnit.SECONDS)));
+        assertEquals(0, countEnqueued(workManager
+                .getWorkInfosForUniqueWork("review-notification--1")
+                .get(10, TimeUnit.SECONDS)));
+        assertEquals(0, countEnqueued(workManager
+                .getWorkInfosForUniqueWork(workName)
+                .get(10, TimeUnit.SECONDS)));
+    }
+
+    @Test
     public void schedulingSameCardReplacesThePreviousWork() throws Exception {
         long firstDueAt = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(24);
         long updatedDueAt = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(48);

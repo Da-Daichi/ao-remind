@@ -107,6 +107,79 @@ public class ReviewNotificationWorkerTest {
         assertEquals(title, notification.extras.getCharSequence(Notification.EXTRA_TEXT));
     }
 
+    @Test
+    public void missingArticleTitleUsesFallbackText() {
+        Data input = new Data.Builder()
+                .putLong(ReviewNotificationWorker.KEY_CARD_ID, cardId)
+                .build();
+
+        ReviewNotificationWorker worker = createWorker(input);
+
+        assertEquals(Result.success(), worker.doWork());
+        assertPostedFallbackNotification();
+    }
+
+    @Test
+    public void blankArticleTitleUsesFallbackText() {
+        Data input = new Data.Builder()
+                .putLong(ReviewNotificationWorker.KEY_CARD_ID, cardId)
+                .putString(ReviewNotificationWorker.KEY_ARTICLE_TITLE, "   ")
+                .build();
+
+        ReviewNotificationWorker worker = createWorker(input);
+
+        assertEquals(Result.success(), worker.doWork());
+        assertPostedFallbackNotification();
+    }
+
+    private void assertPostedFallbackNotification() {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        assertNotNull(manager);
+
+        boolean channelEnabled =
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                        || manager.getNotificationChannel("review_reminders")
+                        .getImportance() != NotificationManager.IMPORTANCE_NONE;
+        boolean runtimePermissionGranted =
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                        || ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.POST_NOTIFICATIONS
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        assumeTrue(
+                "通知権限、アプリ通知、またはチャンネルが無効のため投稿確認をスキップ",
+                runtimePermissionGranted
+                        && NotificationManagerCompat.from(context).areNotificationsEnabled()
+                        && channelEnabled
+        );
+
+        StatusBarNotification postedNotification = waitForPostedNotification(manager);
+        assertNotNull(postedNotification);
+        Notification notification = postedNotification.getNotification();
+        assertEquals(
+                ReviewNotificationWorker.DEFAULT_ARTICLE_TITLE,
+                notification.extras.getCharSequence(Notification.EXTRA_TEXT)
+        );
+    }
+
+    private StatusBarNotification waitForPostedNotification(NotificationManager manager) {
+        long deadline = System.currentTimeMillis() + 2_000L;
+        while (System.currentTimeMillis() < deadline) {
+            StatusBarNotification postedNotification =
+                    findPostedNotification(manager.getActiveNotifications());
+            if (postedNotification != null) {
+                return postedNotification;
+            }
+            try {
+                Thread.sleep(25L);
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return findPostedNotification(manager.getActiveNotifications());
+    }
+
     private ReviewNotificationWorker createWorker(Data input) {
         Executor directExecutor = Runnable::run;
         return (ReviewNotificationWorker) TestWorkerBuilder

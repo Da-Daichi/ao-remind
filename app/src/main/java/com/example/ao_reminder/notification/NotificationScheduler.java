@@ -37,6 +37,10 @@ public final class NotificationScheduler {
      long dueAtMillis,
      String articleTitle
     ) {
+        if (context == null || cardId <= 0 || dueAtMillis <= 0) {
+            return;
+        }
+
         // 予定時刻と現在時刻の差を取り、WorkManager に渡す遅延時間（ミリ秒）を求める
         // 予定時刻がすでに過ぎている場合は、負の遅延にならないよう 0 にする
         long delayMillis = Math.max(
@@ -75,6 +79,9 @@ public final class NotificationScheduler {
          * @param cardId キャンセル対象のカード ID。予約時と同じ名前の生成に使う
          */
         public static void cancel(Context context, long cardId) {
+            if (context == null || cardId <= 0) {
+                return;
+            }
             WorkManager.getInstance(context)
                     .cancelUniqueWork(uniqueWorkName(cardId));
         }
