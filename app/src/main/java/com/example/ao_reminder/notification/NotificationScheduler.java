@@ -68,7 +68,7 @@ public final class NotificationScheduler {
                 Context context,
                 List<CardDao.CardNotificationInfo> cards
         ) {
-            if (cards == null) {
+            if (context == null || cards == null) {
                 return;
             }
             long nowMillis = System.currentTimeMillis();

@@ -19,6 +19,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -189,6 +190,12 @@ public class NotificationSchedulerTest {
         long pastDue = System.currentTimeMillis() - TimeUnit.MINUTES.toMillis(1);
 
         try {
+            NotificationScheduler.resyncAll(
+                    null,
+                    Collections.singletonList(
+                            new CardDao.CardNotificationInfo(cardId, futureDue1, "nullコンテキスト")
+                    )
+            );
             NotificationScheduler.resyncAll(context, null);
             NotificationScheduler.resyncAll(
                     context,
