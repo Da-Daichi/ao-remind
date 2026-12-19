@@ -81,7 +81,7 @@ final class ArticleBodyExtractor {
         if (root == null) {
             root = document.selectFirst("article");
         }
-        boolean hasArticleContainer = root != null;
+
         if (root == null) {
             root = document.selectFirst("main, [role=main]");
         }
@@ -108,8 +108,7 @@ final class ArticleBodyExtractor {
         boolean endsWithAccessNotice = lastTextBlock != null
                 && ACCESS_NOTICE.matcher(lastTextBlock.text().trim()).matches();
 
-        if (!hasArticleContainer
-                || plainText.length() < MIN_BODY_LENGTH
+        if (plainText.length() < MIN_BODY_LENGTH
                 || substantialParagraphs < MIN_PARAGRAPHS
                 || endsWithAccessNotice) {
             return null;
