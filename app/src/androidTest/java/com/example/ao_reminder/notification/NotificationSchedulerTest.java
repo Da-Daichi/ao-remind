@@ -161,9 +161,12 @@ public class NotificationSchedulerTest {
     @Test
     public void resyncAllEnqueuesValidCardsAndIgnoresInvalidEntries() throws Exception {
         long secondCardId = cardId + 1L;
+        long pastCardId = cardId + 3L;
         String secondWorkName = "review-notification-" + secondCardId;
+        String pastWorkName = "review-notification-" + pastCardId;
         long futureDue1 = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(24);
         long futureDue2 = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(48);
+        long pastDue = System.currentTimeMillis() - TimeUnit.MINUTES.toMillis(1);
 
         try {
             NotificationScheduler.resyncAll(context, null);
@@ -174,6 +177,7 @@ public class NotificationSchedulerTest {
                             null,
                             new CardDao.CardNotificationInfo(0L, futureDue1, "不正ID"),
                             new CardDao.CardNotificationInfo(cardId + 2L, 0L, "予定時刻なし"),
+                            new CardDao.CardNotificationInfo(pastCardId, pastDue, "期限切れ記事"),
                             new CardDao.CardNotificationInfo(secondCardId, futureDue2, "再同期記事2")
                     )
             );
@@ -184,13 +188,22 @@ public class NotificationSchedulerTest {
             WorkInfo secondWork = findEnqueuedWork(workManager
                     .getWorkInfosForUniqueWork(secondWorkName)
                     .get(10, TimeUnit.SECONDS));
+            List<WorkInfo> pastWorkInfos = workManager
+                    .getWorkInfosForUniqueWork(pastWorkName)
+                    .get(10, TimeUnit.SECONDS);
 
             assertTrue(firstWork.getTags().contains(ReviewNotificationWorker.class.getName()));
             assertTrue(secondWork.getTags().contains(ReviewNotificationWorker.class.getName()));
+            assertTrue(pastWorkInfos.isEmpty());
         } finally {
             workManager.cancelUniqueWork(secondWorkName)
                     .getResult()
                     .get(10, TimeUnit.SECONDS);
+            workManager.cancelUniqueWork(pastWorkName)
+                    .getResult()
+                    .get(10, TimeUnit.SECONDS);
+            NotificationManagerCompat.from(context)
+                    .cancel("review-" + pastCardId, 0);
         }
     }
 

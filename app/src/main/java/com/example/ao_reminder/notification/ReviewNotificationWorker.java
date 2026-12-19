@@ -85,9 +85,11 @@ public class ReviewNotificationWorker extends Worker {
         NotificationCompat.Builder notification =
                 new NotificationCompat.Builder(context, CHANNEL_ID)
                         .setSmallIcon(android.R.drawable.ic_popup_reminder)
-                        .setContentTitle("復習しましょう！")
+                        .setContentTitle("次の記事を復習しましょう！")
                         .setContentText(articleTitle)
-                        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                        .setPriority(NotificationCompat.PRIORITY_HIGH)
+                        .setDefaults(NotificationCompat.DEFAULT_ALL)
+                        .setOnlyAlertOnce(true)
                         .setContentIntent(contentIntent)
                         .setAutoCancel(true);
 
@@ -123,11 +125,11 @@ public class ReviewNotificationWorker extends Worker {
             return;
         }
 
-        // 設定アプリに表示する名前と、通知の重要度を持つチャンネル情報を作成
+        // 設定アプリに表示する名前と、ヘッドアップ表示用の重要度（HIGH）を持つチャンネル情報を作成
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
                 "復習のリマインド",
-                NotificationManager.IMPORTANCE_DEFAULT
+                NotificationManager.IMPORTANCE_HIGH
         );
 
         // Android の通知チャンネルを登録するシステムサービスを取得する
