@@ -1,10 +1,11 @@
 package com.example.ao_reminder;
 
 import android.Manifest;
+import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.content.Intent;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
 
@@ -19,15 +20,26 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.ao_reminder.data.AppDatabase;
 import com.example.ao_reminder.data.ArticleEntity;
+import com.example.ao_reminder.data.CardDao;
+import com.example.ao_reminder.notification.NotificationScheduler;
+
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
+    private static final String LOCAL_ARTICLE_UID = "local";
+    private final ExecutorService notificationResyncExecutor =
+            Executors.newSingleThreadExecutor();
 
     // Android 13 以降の通知権限リクエスト結果を受け取るランチャー
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(
                     new ActivityResultContracts.RequestPermission(),
                     isGranted -> {
-                        // 許可された場合は必要に応じて既存カードの再同期を行う
+                        if (isGranted) {
+                            resyncNotificationsInBackground();
+                        }
                     }
             );
 
@@ -72,14 +84,37 @@ public class MainActivity extends AppCompatActivity {
     // Android 13 以降で通知権限が未許可なら、ユーザーに許可を求める
     private void requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            resyncNotificationsInBackground();
             return;
         }
         if (ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.POST_NOTIFICATIONS
         ) == PackageManager.PERMISSION_GRANTED) {
+            resyncNotificationsInBackground();
             return;
         }
         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        notificationResyncExecutor.shutdown();
+    }
+
+    // 既存カードの復習通知をバックグラウンドで再同期する
+    private void resyncNotificationsInBackground() {
+        if (notificationResyncExecutor.isShutdown()) {
+            return;
+        }
+        Context appContext = getApplicationContext();
+        notificationResyncExecutor.execute(() -> {
+            List<CardDao.CardNotificationInfo> cards =
+                    AppDatabase.getDatabase(appContext)
+                            .cardDao()
+                            .getScheduledNotificationsForUser(LOCAL_ARTICLE_UID);
+            NotificationScheduler.resyncAll(appContext, cards);
+        });
     }
 }

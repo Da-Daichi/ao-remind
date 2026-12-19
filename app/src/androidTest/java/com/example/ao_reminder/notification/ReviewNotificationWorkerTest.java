@@ -105,6 +105,7 @@ public class ReviewNotificationWorkerTest {
         assertNotNull(postedNotification);
         Notification notification = postedNotification.getNotification();
         assertEquals(title, notification.extras.getCharSequence(Notification.EXTRA_TEXT));
+        assertNotNull(notification.contentIntent);
     }
 
     private ReviewNotificationWorker createWorker(Data input) {
